@@ -24,7 +24,12 @@ if ($database_url) {
 $conn = mysqli_connect($host, $user, $password, $database, $port);
 
 if (!$conn) {
-    die("Connection Failed: " . mysqli_connect_error());
+    $env_hint = (!$database_url && !getenv('DB_HOST') && !getenv('MYSQLHOST'))
+        ? " (No MYSQL_URL or DB_HOST/MYSQLHOST env var is set; defaulted to localhost)"
+        : "";
+    $err_msg = "Connection Failed to {$host}:{$port}/{$database}: " . mysqli_connect_error() . $env_hint;
+    error_log($err_msg);
+    die($err_msg);
 }
 
 // Auto-initialize tables and seed data once on an empty database
@@ -39,6 +44,9 @@ if ($table_check && mysqli_num_rows($table_check) === 0) {
                     mysqli_free_result($res);
                 }
             } while (mysqli_more_results($conn) && mysqli_next_result($conn));
+            error_log("Database initialized successfully from database/init.sql");
+        } else {
+            error_log("Database auto-init failed: " . mysqli_error($conn));
         }
     }
 }
