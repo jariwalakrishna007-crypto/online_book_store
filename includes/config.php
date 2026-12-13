@@ -1,5 +1,7 @@
 <?php
 
+mysqli_report(MYSQLI_REPORT_OFF);
+
 $database_url = getenv('MYSQL_URL') ?: getenv('DATABASE_URL');
 
 if ($database_url) {
@@ -23,4 +25,20 @@ $conn = mysqli_connect($host, $user, $password, $database, $port);
 
 if (!$conn) {
     die("Connection Failed: " . mysqli_connect_error());
+}
+
+// Auto-initialize tables and seed data once on an empty database
+$table_check = mysqli_query($conn, "SHOW TABLES LIKE 'books'");
+if ($table_check && mysqli_num_rows($table_check) === 0) {
+    $init_file = __DIR__ . '/../database/init.sql';
+    if (file_exists($init_file)) {
+        $init_sql = file_get_contents($init_file);
+        if ($init_sql !== false && mysqli_multi_query($conn, $init_sql)) {
+            do {
+                if ($res = mysqli_store_result($conn)) {
+                    mysqli_free_result($res);
+                }
+            } while (mysqli_more_results($conn) && mysqli_next_result($conn));
+        }
+    }
 }
